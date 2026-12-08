@@ -63,6 +63,7 @@ Run any workflow right away from the **Actions** tab with **Run workflow**. Othe
 ```
 index.html                  the whole app: UI, ASCII engine, SVG builder
 templates.js                role templates, one line each
+favicon.svg                 site icon (plus apple-touch-icon.png)
 examples/workflows/         the three Actions workflows as plain YAML
 docs/GITHUB_PAGES.md        detailed Pages setup and troubleshooting
 .github/workflows/pages.yml deploys the site to GitHub Pages
