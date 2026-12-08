@@ -1,0 +1,24 @@
+name: recent-reviews
+on:
+  schedule: [{cron: '15 5 * * *'}]
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/github-script@v8
+        env: {GH_USER: your-handle}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs=require('fs'),u=process.env.GH_USER;
+            const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
+            const {data}=await github.rest.search.issuesAndPullRequests({q:`reviewed-by:${u} is:pr -author:${u}`,sort:'updated',per_page:5});
+            put('REVIEWS',data.items.map(i=>`- [${i.title}](${i.html_url}) - \`${i.repository_url.split('/').slice(-2).join('/')}\``).join('\n')||'- nothing yet');
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "chore: reviews update" && git push)

@@ -1,0 +1,38 @@
+name: language-mix
+on:
+  schedule: [{cron: '0 6 * * 1'}]
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/github-script@v8
+        env: {GH_USER: your-handle}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs=require('fs'),u=process.env.GH_USER;
+            const repos=await github.paginate(github.rest.repos.listForUser,{username:u,type:'owner',per_page:100});
+            const tot={};
+            for(const r of repos.filter(r=>!r.fork)){
+              const {data}=await github.rest.repos.listLanguages({owner:u,repo:r.name});
+              for(const [k,v] of Object.entries(data))tot[k]=(tot[k]||0)+v;
+            }
+            const sum=Object.values(tot).reduce((a,b)=>a+b,0)||1;
+            const top=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,8);
+            const C={JavaScript:'#f1e05a',TypeScript:'#3178c6',Python:'#3572A5','C++':'#f34b7d',C:'#555555','C#':'#178600',Java:'#b07219',Go:'#00ADD8',Rust:'#dea584',Shell:'#89e051',HTML:'#e34c26',CSS:'#563d7c',Kotlin:'#A97BFF',Swift:'#F05138',Ruby:'#701516',PHP:'#4F5D95',CMake:'#DA3434',Dockerfile:'#384d54',Makefile:'#427819',Assembly:'#6E4C13',Lua:'#000080',Dart:'#00B4AB','Jupyter Notebook':'#DA5B0B',Verilog:'#b2b7f8',VHDL:'#adb2cb'};
+            let x=20,bar='',leg='';
+            top.forEach(([k,v],i)=>{
+              const w=360*v/sum,c=C[k]||'#8b949e',cx=28+(i%2)*190,y=75+Math.floor(i/2)*22;
+              bar+=`<rect x="${x.toFixed(1)}" y="38" width="${Math.max(w,1).toFixed(1)}" height="10" fill="${c}"/>`;x+=w;
+              leg+=`<circle cx="${cx}" cy="${y-4}" r="5" fill="${c}"/><text x="${cx+12}" y="${y}" class="t">${k.replace(/[&<>]/g,'')} <tspan class="m">${(100*v/sum).toFixed(1)}%</tspan></text>`;
+            });
+            const H=Math.ceil(top.length/2)*22+85;
+            fs.writeFileSync('languages.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${H}" viewBox="0 0 400 ${H}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13"><style>.t{fill:#1f2328}.m{fill:#59636e}@media (prefers-color-scheme:dark){.t{fill:#e6edf3}.m{fill:#9198a1}}</style><text x="20" y="26" class="t" font-weight="600" font-size="15">Languages</text><clipPath id="c"><rect x="20" y="38" width="360" height="10" rx="5"/></clipPath><g clip-path="url(#c)">${bar}</g>${leg}</svg>`);
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "chore: langs update" && git push)

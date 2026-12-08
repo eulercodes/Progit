@@ -1,0 +1,31 @@
+name: repo-audit
+on:
+  schedule: [{cron: '0 7 1 * *'}]
+  workflow_dispatch:
+permissions: {contents: read, issues: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        env: {GH_USER: your-handle}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const u=process.env.GH_USER,[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');
+            const repos=await github.paginate(github.rest.repos.listForUser,{username:u,type:'owner',per_page:100});
+            const yearAgo=Date.now()-365*864e5,rows=[];
+            for(const r of repos.filter(r=>!r.fork&&!r.archived&&r.name!==u)){
+              const p=[];
+              if(!r.description)p.push('no description');
+              if(!(r.topics||[]).length)p.push('no topics');
+              if(!r.license)p.push('no license');
+              if(new Date(r.pushed_at)<yearAgo)p.push('no push in a year');
+              if(p.length)rows.push(`- [ ] [${r.name}](${r.html_url}): ${p.join(', ')}`);
+            }
+            const title='Repository health audit';
+            const body=`Updated ${new Date().toISOString().slice(0,10)}\n\n${rows.join('\n')||'Everything looks tidy.'}`;
+            const open=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',per_page:100});
+            const found=open.find(i=>i.title===title&&!i.pull_request);
+            if(found)await github.rest.issues.update({owner,repo,issue_number:found.number,body});
+            else await github.rest.issues.create({owner,repo,title,body});

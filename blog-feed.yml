@@ -1,0 +1,37 @@
+name: blog-feed
+on:
+  schedule: [{cron: '0 */6 * * *'}]
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/github-script@v8
+        env: {GH_USER: your-handle, FEEDS: 'https://example.com/feed.xml'}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs=require('fs'),u=process.env.GH_USER;
+            const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
+            const feeds=process.env.FEEDS.split(',').map(x=>x.trim()).filter(Boolean),items=[];
+            const clean=x=>x.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').trim();
+            for(const f of feeds){
+              try{
+                const xml=await (await fetch(f)).text();
+                for(const m of xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g)||[]){
+                  const t=(m.match(/<title[^>]*>([\s\S]*?)<\/title>/)||[])[1]||'';
+                  const l=(m.match(/<link[^>]*href="([^"]+)"/)||m.match(/<link[^>]*>([\s\S]*?)<\/link>/)||[])[1]||'';
+                  const d=(m.match(/<(?:pubDate|published|updated)[^>]*>([\s\S]*?)<\/(?:pubDate|published|updated)>/)||[])[1]||'';
+                  items.push({t:clean(t),l:clean(l),d:new Date(clean(d))});
+                }
+              }catch(e){core.warning(`${f}: ${e.message}`)}
+            }
+            items.sort((a,b)=>b.d-a.d);
+            put('BLOG',items.slice(0,5).map(i=>`- [${i.t}](${i.l})${isNaN(i.d)?'':` (${i.d.toISOString().slice(0,10)})`}`).join('\n')||'- no posts yet');
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "chore: blog update" && git push)

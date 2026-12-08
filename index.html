@@ -107,34 +107,8 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:32px;color:var(-
 
 <div class="wrap">
 <h2 id="automations">Automations</h2>
-<p class="sub">Three GitHub Actions for your profile repo. Each runs on a schedule and commits its own changes. The examples use made-up data.</p>
-
-<section class="feat"><div><h3>Stats that update themselves</h3>
-<p>Every night the workflow rewrites uptime, repos, stars, commits and followers inside both SVG files. The dots are recalculated so the columns stay lined up.</p>
-<button class="btn" data-copy="y-stats">Copy workflow</button>
-<details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-stats"></pre></details></div>
-<div class="panel"><span class="l dim">dark_mode.svg, nightly commit</span>
-<span class="l del">- Repos ........................ 24</span><span class="l add">+ Repos ........................ 25</span>
-<span class="l del">- Stars ........................ 112</span><span class="l add">+ Stars ........................ 118</span>
-<span class="l del">- Followers .................... 41</span><span class="l add">+ Followers .................... 43</span></div></section>
-
-<section class="feat"><div><h3>Open-source contributions</h3>
-<p>Lists your latest merged pull requests in other people's repositories and writes them between two markers in your README. Good proof that you work with other teams.</p>
-<button class="btn" data-copy="y-contrib">Copy workflow</button>
-<details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-contrib"></pre></details></div>
-<div class="panel"><ul>
-<li>Fix off-by-one in ring buffer resize <span class="dim">(example-org/ringbuf)</span></li>
-<li>Add timeout option to the client <span class="dim">(sample-labs/httpkit)</span></li>
-<li>Document the retry policy <span class="dim">(acme/queue-worker)</span></li></ul></div></section>
-
-<section class="feat"><div><h3>Active projects</h3>
-<p>Shows your five most recently pushed repositories with language and description. Forks and your profile repo are skipped, so it only shows what you are actually working on.</p>
-<button class="btn" data-copy="y-projects">Copy workflow</button>
-<details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-projects"></pre></details></div>
-<div class="panel"><ul>
-<li><b>frame-tracker</b> <span class="dim">C++</span><br><span class="dim">Object tracking on a Raspberry Pi with an NPU</span></li>
-<li><b>bench-notes</b> <span class="dim">Python</span><br><span class="dim">Lab notebook tooling for hardware tests</span></li>
-<li><b>dotfiles</b> <span class="dim">Shell</span><br><span class="dim">My terminal and editor setup</span></li></ul></div></section>
+<p class="sub">Nine GitHub Actions for your profile repository. Each runs on a schedule, and you can also run it by hand from the Actions tab. The previews use made-up data.</p>
+<div id="feats"></div>
 
 <h2 id="publish">Publish your card</h2>
 <ol class="steps">
@@ -165,21 +139,92 @@ for(const f of ['dark_mode.svg','light_mode.svg']){
 </script>
 <script type="text/plain" id="s-contrib">
 const fs=require('fs'),u=process.env.GH_USER;
+const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
 const {data}=await github.rest.search.issuesAndPullRequests({q:`author:${u} is:pr is:merged -user:${u}`,sort:'updated',per_page:5});
-const md=data.items.map(i=>`- [${i.title}](${i.html_url}) - \`${i.repository_url.split('/').slice(-2).join('/')}\``).join('\n')||'- nothing yet';
-const r=fs.readFileSync('README.md','utf8').replace(/(<!--CONTRIB:START-->)[\s\S]*(<!--CONTRIB:END-->)/,`$1\n${md}\n$2`);
-fs.writeFileSync('README.md',r);
+put('CONTRIB',data.items.map(i=>`- [${i.title}](${i.html_url}) - \`${i.repository_url.split('/').slice(-2).join('/')}\``).join('\n')||'- nothing yet');
 </script>
 <script type="text/plain" id="s-projects">
 const fs=require('fs'),u=process.env.GH_USER;
+const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
 const {data}=await github.rest.repos.listForUser({username:u,sort:'pushed',per_page:20,type:'owner'});
-const md=data.filter(r=>!r.fork&&r.name!==u).slice(0,5).map(r=>`- **[${r.name}](${r.html_url})**${r.language?` \`${r.language}\``:''} - ${r.description||''}`).join('\n');
-const r=fs.readFileSync('README.md','utf8').replace(/(<!--PROJECTS:START-->)[\s\S]*(<!--PROJECTS:END-->)/,`$1\n${md}\n$2`);
-fs.writeFileSync('README.md',r);
+put('PROJECTS',data.filter(r=>!r.fork&&r.name!==u).slice(0,5).map(r=>`- **[${r.name}](${r.html_url})**${r.language?` \`${r.language}\``:''} - ${r.description||''}`).join('\n'));
 </script>
-
-
-
+<script type="text/plain" id="s-releases">
+const fs=require('fs'),u=process.env.GH_USER;
+const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
+const {data}=await github.rest.repos.listForUser({username:u,sort:'pushed',per_page:30,type:'owner'});
+const out=[];
+for(const r of data.filter(r=>!r.fork&&r.name!==u)){
+  const rel=await github.rest.repos.listReleases({owner:u,repo:r.name,per_page:1}).then(x=>x.data[0]).catch(()=>null);
+  if(rel)out.push({r:r.name,t:rel.name||rel.tag_name,l:rel.html_url,d:rel.published_at});
+}
+out.sort((a,b)=>new Date(b.d)-new Date(a.d));
+put('RELEASES',out.slice(0,5).map(i=>`- **[${i.r}](https://github.com/${u}/${i.r})** [${i.t}](${i.l}) (${i.d.slice(0,10)})`).join('\n')||'- no releases yet');
+</script>
+<script type="text/plain" id="s-reviews">
+const fs=require('fs'),u=process.env.GH_USER;
+const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
+const {data}=await github.rest.search.issuesAndPullRequests({q:`reviewed-by:${u} is:pr -author:${u}`,sort:'updated',per_page:5});
+put('REVIEWS',data.items.map(i=>`- [${i.title}](${i.html_url}) - \`${i.repository_url.split('/').slice(-2).join('/')}\``).join('\n')||'- nothing yet');
+</script>
+<script type="text/plain" id="s-blog">
+const fs=require('fs'),u=process.env.GH_USER;
+const put=(t,md)=>{const r=fs.readFileSync('README.md','utf8').replace(new RegExp(`(<!--${t}:START-->)[\\s\\S]*(<!--${t}:END-->)`),(_,a,b)=>`${a}\n${md}\n${b}`);fs.writeFileSync('README.md',r)};
+const feeds=process.env.FEEDS.split(',').map(x=>x.trim()).filter(Boolean),items=[];
+const clean=x=>x.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').trim();
+for(const f of feeds){
+  try{
+    const xml=await (await fetch(f)).text();
+    for(const m of xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g)||[]){
+      const t=(m.match(/<title[^>]*>([\s\S]*?)<\/title>/)||[])[1]||'';
+      const l=(m.match(/<link[^>]*href="([^"]+)"/)||m.match(/<link[^>]*>([\s\S]*?)<\/link>/)||[])[1]||'';
+      const d=(m.match(/<(?:pubDate|published|updated)[^>]*>([\s\S]*?)<\/(?:pubDate|published|updated)>/)||[])[1]||'';
+      items.push({t:clean(t),l:clean(l),d:new Date(clean(d))});
+    }
+  }catch(e){core.warning(`${f}: ${e.message}`)}
+}
+items.sort((a,b)=>b.d-a.d);
+put('BLOG',items.slice(0,5).map(i=>`- [${i.t}](${i.l})${isNaN(i.d)?'':` (${i.d.toISOString().slice(0,10)})`}`).join('\n')||'- no posts yet');
+</script>
+<script type="text/plain" id="s-langs">
+const fs=require('fs'),u=process.env.GH_USER;
+const repos=await github.paginate(github.rest.repos.listForUser,{username:u,type:'owner',per_page:100});
+const tot={};
+for(const r of repos.filter(r=>!r.fork)){
+  const {data}=await github.rest.repos.listLanguages({owner:u,repo:r.name});
+  for(const [k,v] of Object.entries(data))tot[k]=(tot[k]||0)+v;
+}
+const sum=Object.values(tot).reduce((a,b)=>a+b,0)||1;
+const top=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,8);
+const C={JavaScript:'#f1e05a',TypeScript:'#3178c6',Python:'#3572A5','C++':'#f34b7d',C:'#555555','C#':'#178600',Java:'#b07219',Go:'#00ADD8',Rust:'#dea584',Shell:'#89e051',HTML:'#e34c26',CSS:'#563d7c',Kotlin:'#A97BFF',Swift:'#F05138',Ruby:'#701516',PHP:'#4F5D95',CMake:'#DA3434',Dockerfile:'#384d54',Makefile:'#427819',Assembly:'#6E4C13',Lua:'#000080',Dart:'#00B4AB','Jupyter Notebook':'#DA5B0B',Verilog:'#b2b7f8',VHDL:'#adb2cb'};
+let x=20,bar='',leg='';
+top.forEach(([k,v],i)=>{
+  const w=360*v/sum,c=C[k]||'#8b949e',cx=28+(i%2)*190,y=75+Math.floor(i/2)*22;
+  bar+=`<rect x="${x.toFixed(1)}" y="38" width="${Math.max(w,1).toFixed(1)}" height="10" fill="${c}"/>`;x+=w;
+  leg+=`<circle cx="${cx}" cy="${y-4}" r="5" fill="${c}"/><text x="${cx+12}" y="${y}" class="t">${k.replace(/[&<>]/g,'')} <tspan class="m">${(100*v/sum).toFixed(1)}%</tspan></text>`;
+});
+const H=Math.ceil(top.length/2)*22+85;
+fs.writeFileSync('languages.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${H}" viewBox="0 0 400 ${H}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13"><style>.t{fill:#1f2328}.m{fill:#59636e}@media (prefers-color-scheme:dark){.t{fill:#e6edf3}.m{fill:#9198a1}}</style><text x="20" y="26" class="t" font-weight="600" font-size="15">Languages</text><clipPath id="c"><rect x="20" y="38" width="360" height="10" rx="5"/></clipPath><g clip-path="url(#c)">${bar}</g>${leg}</svg>`);
+</script>
+<script type="text/plain" id="s-audit">
+const u=process.env.GH_USER,[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');
+const repos=await github.paginate(github.rest.repos.listForUser,{username:u,type:'owner',per_page:100});
+const yearAgo=Date.now()-365*864e5,rows=[];
+for(const r of repos.filter(r=>!r.fork&&!r.archived&&r.name!==u)){
+  const p=[];
+  if(!r.description)p.push('no description');
+  if(!(r.topics||[]).length)p.push('no topics');
+  if(!r.license)p.push('no license');
+  if(new Date(r.pushed_at)<yearAgo)p.push('no push in a year');
+  if(p.length)rows.push(`- [ ] [${r.name}](${r.html_url}): ${p.join(', ')}`);
+}
+const title='Repository health audit';
+const body=`Updated ${new Date().toISOString().slice(0,10)}\n\n${rows.join('\n')||'Everything looks tidy.'}`;
+const open=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',per_page:100});
+const found=open.find(i=>i.title===title&&!i.pull_request);
+if(found)await github.rest.issues.update({owner,repo,issue_number:found.number,body});
+else await github.rest.issues.create({owner,repo,title,body});
+</script>
 <script src="templates.js"></script>
 <script>
 const $=id=>document.getElementById(id),R=document.documentElement;
@@ -263,40 +308,101 @@ function readme(){const u=$('user').value;return`<div align="center">
 <!--PROJECTS:START-->
 <!--PROJECTS:END-->
 
+### Latest releases
+<!--RELEASES:START-->
+<!--RELEASES:END-->
+
 ### Open-source contributions
 <!--CONTRIB:START-->
 <!--CONTRIB:END-->
+
+### Recent code reviews
+<!--REVIEWS:START-->
+<!--REVIEWS:END-->
+
+### Writing
+<!--BLOG:START-->
+<!--BLOG:END-->
+
+### Languages
+<img src="languages.svg" alt="Languages" width="400">
 `}
-const FN={stats:'update-stats.yml',contrib:'contributions-log.yml',projects:'active-projects.yml'},CRON={stats:'17 3 * * *',contrib:'0 4 * * *',projects:'30 4 * * *'};
-function wf(k){const u=$('user').value,s=$('s-'+k).textContent.trim().replace(/^/gm,'            ');
-return`name: ${FN[k].replace('.yml','')}
+const WFS=[
+{k:'stats',file:'update-stats.yml',cron:'17 3 * * *',title:'Live stats',desc:'Rewrites uptime, repos, stars, commits and followers inside both SVG files every night. The dots are recalculated so the columns stay lined up.',when:'Daily. Edits dark_mode.svg and light_mode.svg.',
+ prev:'<span class="l dim">dark_mode.svg, nightly commit</span><span class="l del">- Repos ........................ 24</span><span class="l add">+ Repos ........................ 25</span><span class="l del">- Stars ........................ 112</span><span class="l add">+ Stars ........................ 118</span><span class="l del">- Followers .................... 41</span><span class="l add">+ Followers .................... 43</span>'},
+{k:'projects',file:'active-projects.yml',cron:'30 4 * * *',title:'Active projects',desc:'Your five most recently pushed repositories with language and description. Forks and your profile repo are skipped, so it shows what you are actually working on.',when:'Daily. Fills the PROJECTS markers.',
+ prev:'<ul><li><b>frame-tracker</b> <span class="dim">C++</span><br><span class="dim">Object tracking on a Raspberry Pi with an NPU</span></li><li><b>bench-notes</b> <span class="dim">Python</span><br><span class="dim">Lab notebook tooling for hardware tests</span></li><li><b>dotfiles</b> <span class="dim">Shell</span><br><span class="dim">My terminal and editor setup</span></li></ul>'},
+{k:'releases',file:'latest-releases.yml',cron:'45 4 * * *',title:'Latest releases',desc:'Looks through your repos and lists the five newest releases. Good for showing that you ship tagged versions, not just commits.',when:'Daily. Fills the RELEASES markers.',
+ prev:'<ul><li><b>frame-tracker</b> v1.4.0 <span class="dim">(2026-11-30)</span></li><li><b>ringbuf</b> v0.9.2 <span class="dim">(2026-11-12)</span></li><li><b>bench-notes</b> v2.0.0 <span class="dim">(2026-10-03)</span></li></ul>'},
+{k:'contrib',file:'contributions-log.yml',cron:'0 4 * * *',title:'Open-source contributions',desc:'Lists your latest merged pull requests in other people\'s repositories. It is quiet proof that you work with teams outside your own.',when:'Daily. Fills the CONTRIB markers.',
+ prev:'<ul><li>Fix off-by-one in ring buffer resize <span class="dim">(example-org/ringbuf)</span></li><li>Add timeout option to the client <span class="dim">(sample-labs/httpkit)</span></li><li>Document the retry policy <span class="dim">(acme/queue-worker)</span></li></ul>'},
+{k:'reviews',file:'recent-reviews.yml',cron:'15 5 * * *',title:'Recent code reviews',desc:'Pull requests you reviewed for other people. Reviewing is real work that never shows up as commits, so this gives it a place on your profile.',when:'Daily. Fills the REVIEWS markers.',
+ prev:'<ul><li>Switch parser to streaming mode <span class="dim">(example-org/ringbuf)</span></li><li>Add ARM64 build to CI <span class="dim">(acme/queue-worker)</span></li><li>Clarify install instructions <span class="dim">(sample-labs/httpkit)</span></li></ul>'},
+{k:'blog',file:'blog-feed.yml',cron:'0 */6 * * *',title:'Writing feed',desc:'Pulls your latest posts from any RSS or Atom feed: your blog, dev.to, Medium, YouTube or Stack Overflow. Put several feeds in FEEDS, separated by commas.',when:'Every six hours. Fills the BLOG markers. Edit FEEDS in the YAML.',
+ prev:'<ul><li>Porting a tracker from Python to C++ <span class="dim">(2026-11-28)</span></li><li>Notes on fisheye calibration <span class="dim">(2026-11-02)</span></li><li>Why I log everything over I2C <span class="dim">(2026-10-15)</span></li></ul>'},
+{k:'langs',file:'language-mix.yml',cron:'0 6 * * 1',title:'Language mix',desc:'Adds up the bytes of code across all your own repos and draws a language bar as languages.svg. It follows the viewer\'s light or dark mode.',when:'Weekly. Writes languages.svg in the repo root; show it with an img tag.',
+ prev:'<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 12px"><i style="width:46%;background:#f34b7d"></i><i style="width:28%;background:#3572A5"></i><i style="width:14%;background:#555"></i><i style="width:7%;background:#DA3434"></i><i style="width:5%;background:#89e051"></i></div><div class="l dim">C++ 46.0%   Python 28.0%   C 14.0%   CMake 7.0%   Shell 5.0%</div>'},
+{k:'audit',file:'repo-audit.yml',cron:'0 7 1 * *',title:'Repository audit',desc:'Opens one issue in your profile repo with a checklist of repos that have no description, topics or license, or that nobody has pushed to in a year. It updates the same issue each month.',when:'Monthly. Needs Issues enabled on the profile repo. Does not edit any files.',perm:'{contents: read, issues: write}',commit:false,
+ prev:'<span class="l dim">Issue: Repository health audit</span><span class="l">- [ ] old-demo: no description, no topics, no push in a year</span><span class="l">- [ ] bench-notes: no license</span><span class="l">- [ ] dotfiles: no topics</span>'},
+{k:'keepalive',file:'keepalive.yml',cron:'0 8 1 * *',title:'Keepalive',desc:'GitHub switches off scheduled workflows after 60 days without repo activity, so a quiet profile repo can silently stop updating. This re-enables the workflows and adds a commit when the repo has been idle for 45 days.',when:'Monthly. Install this one if you install any of the others.',
+ raw:true,prev:'<span class="l dim">last commit 52 days ago</span><span class="l">re-enabled 8 workflows</span><span class="l add">+ chore: keepalive</span>'}
+];
+function wf(k){const w=WFS.find(x=>x.k===k),u=$('user').value;
+ if(w.raw)return`name: keepalive
 on:
-  schedule: [{cron: '${CRON[k]}'}]
+  schedule: [{cron: '${w.cron}'}]
   workflow_dispatch:
-permissions: {contents: write}
+permissions: {contents: write, actions: write}
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/github-script@v8
-        env: {GH_USER: ${u}, BIRTH: '${$('birth').value}'}
-        with:
-          github-token: \${{ secrets.GITHUB_TOKEN }}
-          script: |
-${s}
-      - run: |
+      - env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for id in $(gh api repos/$GITHUB_REPOSITORY/actions/workflows --jq '.workflows[].id'); do
+            gh api -X PUT repos/$GITHUB_REPOSITORY/actions/workflows/$id/enable || true
+          done
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$age" -gt $((45*86400)) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keepalive"
+            git push
+          fi
+`;
+ const env={GH_USER:u};if(k==='stats')env.BIRTH="'"+$('birth').value+"'";if(k==='blog')env.FEEDS="'https://example.com/feed.xml'";
+ const e='{'+Object.entries(env).map(([a,b])=>a+': '+b).join(', ')+'}';
+ const sc=$('s-'+k).textContent.trim().replace(/^/gm,'            ');
+ const co=w.commit===false?'':'      - uses: actions/checkout@v7\n',
+  tail=w.commit===false?'':`      - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git diff --cached --quiet || (git commit -m "chore: ${k} update" && git push)
-`}
-
-
+`;
+ return`name: ${w.file.replace('.yml','')}
+on:
+  schedule: [{cron: '${w.cron}'}]
+  workflow_dispatch:
+permissions: ${w.perm||'{contents: write}'}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+${co}      - uses: actions/github-script@v8
+        env: ${e}
+        with:
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          script: |
+${sc}
+${tail}`}
+function renderFeats(){$('feats').innerHTML=WFS.map(w=>`<section class="feat"><div><h3>${w.title}</h3><p>${w.desc}</p><p class="hint">${w.when}</p><div style="margin-top:12px"><button class="btn" data-copy="y-${w.k}">Copy workflow</button></div><details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-${w.k}"></pre></details></div><div class="panel">${w.prev}</div></section>`).join('')}
 function draw(){
  if(view==='readme')$('out').innerHTML='<pre id="md"></pre>',$('md').textContent=readme();
  else $('out').innerHTML=svg(view).replace(/^<\?xml.*\n/,'');
- ['stats','contrib','projects'].forEach(k=>$('y-'+k).textContent=wf(k))}
+ WFS.forEach(w=>$('y-'+w.k).textContent=wf(w.k))}
 
 TEMPLATES.reduce((g,t)=>{let og=g[t.group];if(!og){og=g[t.group]=document.createElement('optgroup');og.label=t.group;$('tpl').append(og)}og.append(new Option(t.label,t.id));return g},{});
 $('tpl').onchange=()=>{$('rows').value=TEMPLATES.find(t=>t.id===$('tpl').value).text;draw()};
@@ -320,6 +426,7 @@ $('gh').onclick=load;$('av').onclick=async()=>{if(!av&&!(await load()))return;us
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t===b));draw()});
 const dl=t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg(t)],{type:'image/svg+xml'}));a.download=t+'_mode.svg';a.click()};
 $('d1').onclick=()=>dl('dark');$('d2').onclick=()=>dl('light');
+renderFeats();
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy==='md'?readme():$(b.dataset.copy).textContent;navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)});
 const tg=()=>{$('tg').textContent=R.dataset.theme==='dark'?'Light mode':'Dark mode'};
 $('tg').onclick=()=>{R.dataset.theme=R.dataset.theme==='dark'?'light':'dark';try{localStorage.pf=R.dataset.theme}catch(e){}if(view!=='readme'){view=R.dataset.theme;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.view===view))}tg();draw()};
