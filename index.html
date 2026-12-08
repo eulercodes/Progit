@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>progit: terminal-style cards for your GitHub profile</title>
+<meta name="description" content="Generate a terminal-style SVG card for your GitHub profile README from a photo and a few fields. Free, runs in your browser.">
+<script>try{document.documentElement.dataset.theme=localStorage.pf||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}</script>
+<style>
+:root{--bg:#0d1117;--sf:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#4493f8;--btn:#212830;--btnb:#3d444d;--pri:#238636;--prih:#2ea043;--ul:#f78166;--hd:#151b23;--addbg:rgba(46,160,67,.15);--delbg:rgba(248,81,73,.15);--add:#3fb950;--del:#f85149;color-scheme:dark}
+[data-theme=light]{--bg:#fff;--sf:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#0969da;--btn:#f6f8fa;--btnb:#d1d9e0;--pri:#1f883d;--prih:#1a7f37;--ul:#fd8c73;--hd:#f6f8fa;--addbg:#dafbe1;--delbg:#ffebe9;--add:#1a7f37;--del:#cf222e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+code{background:rgba(129,139,152,.2);border-radius:6px;padding:.2em .4em;font-size:85%}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:var(--hd);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:var(--ink)}.logo:hover{text-decoration:none}
+.top nav{display:flex;gap:16px;align-items:center}.top nav a{color:var(--ink);font-weight:600;font-size:14px}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-block;background:var(--pri);color:#fff;border:1px solid rgba(240,246,252,.1);border-radius:6px;padding:5px 16px;font-size:14px;font-weight:500;line-height:20px}
+.btn:hover{background:var(--prih)}
+.btn.q{background:var(--btn);color:var(--ink);border-color:var(--btnb)}.btn.q:hover{background:var(--btn);border-color:var(--mute)}
+.intro{padding:24px 32px 0;max-width:1400px;margin:auto}
+.intro h1{font-size:24px;font-weight:600;margin:0 0 12px;padding-bottom:.3em;border-bottom:1px solid var(--line)}.intro p{margin:0;color:var(--mute);max-width:80ch}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;max-width:1400px;margin:auto;padding:24px 32px}
+@media(max-width:960px){.app{grid-template-columns:1fr;padding:16px}.top,.intro{padding-left:16px;padding-right:16px}}
+aside details{border:1px solid var(--line);border-radius:6px;margin-bottom:16px;background:var(--bg)}
+aside summary{padding:8px 16px;font-weight:600;cursor:pointer;background:var(--sf);border-radius:6px;list-style:none}
+aside details[open] summary{border-bottom:1px solid var(--line);border-radius:6px 6px 0 0}
+aside summary::-webkit-details-marker{display:none}
+aside summary::before{content:"\25B8";display:inline-block;width:16px;color:var(--mute)}aside details[open] summary::before{content:"\25BE"}
+aside .in{padding:8px 16px 16px}
+label{display:block;color:var(--ink);font-size:14px;font-weight:600;margin:12px 0 4px}label output{float:right;color:var(--mute);font-weight:400}
+input[type=text],input[type=date],select,textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font:inherit;line-height:20px;min-height:32px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);outline:none}
+textarea{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;height:250px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+input[type=file]{width:100%;color:var(--mute);font-size:12px}
+.ck{display:flex;gap:8px;align-items:center;font-weight:400;margin:12px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{color:var(--mute);font-size:12px;margin:8px 0 0}
+.stage{position:sticky;top:16px;align-self:start;min-width:0}
+.tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink);padding:8px 12px;margin-bottom:-1px;font-size:14px;border-radius:6px 6px 0 0}
+.tab:hover{background:rgba(129,139,152,.12)}
+.tab[aria-pressed=true]{border-bottom-color:var(--ul);font-weight:600}
+.canvas{background:var(--sf);border:1px solid var(--line);border-radius:6px;padding:16px}
+.canvas svg{display:block;width:100%;height:auto;border-radius:6px}
+#md{margin:0;white-space:pre-wrap;font-size:12px;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.wrap{max-width:1400px;margin:auto;padding:0 32px}
+@media(max-width:960px){.wrap{padding:0 16px}}
+h2{font-size:24px;font-weight:600;margin:48px 0 8px;padding-bottom:.3em;border-bottom:1px solid var(--line)}.sub{color:var(--mute);margin:0 0 16px;max-width:80ch}
+.feat{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;padding:16px;margin-bottom:16px;border:1px solid var(--line);border-radius:6px}
+@media(max-width:960px){.feat{grid-template-columns:1fr}}
+.feat h3{margin:0 0 8px;font-size:16px;font-weight:600}.feat p{margin:0 0 16px;color:var(--mute)}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:12px;overflow:auto;padding:8px 0}
+.panel .l{display:block;white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:20px;padding:0 16px}
+.add{background:var(--addbg);color:var(--add)}.del{background:var(--delbg);color:var(--del)}.dim{color:var(--mute)}
+.panel ul{margin:0;padding:0 16px 0 32px;font-size:14px}.panel li{margin:8px 0}
+pre.y{background:var(--sf);border:1px solid var(--line);border-radius:6px;padding:16px;overflow:auto;font-size:12px;line-height:1.45;max-height:300px;margin:8px 0 0}
+details.yaml summary{cursor:pointer;color:var(--acc);margin-top:16px}
+.steps{padding-left:24px;max-width:80ch}.steps li{margin:8px 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:32px;color:var(--mute);font-size:12px;text-align:center}
+</style></head><body>
+<header class="top"><a class="logo" href="#"><svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z"/></svg>progit</a>
+<nav><a href="#automations">Automations</a><a href="#publish">Publish</a><button class="btn q" id="tg" aria-label="Switch colour theme"></button></nav></header>
+
+<div class="intro"><h1>Terminal-style cards for your GitHub profile</h1>
+<p>Choose a role, fill in your details, add a photo. You get a dark and a light SVG for your profile README. Nothing is uploaded; it all runs in this tab.</p></div>
+
+<div class="app">
+<aside>
+<details open><summary>About you</summary><div class="in">
+ <label for="user">GitHub handle</label><input type="text" id="user" value="your-handle" autocomplete="off">
+ <label for="host">Header line</label><input type="text" id="host" value="you@github">
+ <label for="birth">Start date for the Uptime row</label><input type="date" id="birth" value="2000-01-01">
+ <label class="ck"><input type="checkbox" id="stats" checked> Include the GitHub stats block</label>
+ <div class="row"><button class="btn q" id="gh" type="button">Fill stats from GitHub</button></div>
+ <p class="hint">Uses the public API for the handle above. Limited to about 60 requests an hour.</p></div></details>
+<details open><summary>Role and fields</summary><div class="in">
+ <label for="tpl">Template</label><select id="tpl"></select>
+ <label for="rows">Fields</label><textarea id="rows" spellcheck="false"></textarea>
+ <p class="hint">One <code>Key = value</code> per line. <code>## Name</code> starts a section. A blank line adds a gap. <code>A.B</code> keys render as A.B. Long values wrap on their own.</p></div></details>
+<details open><summary>Photo</summary><div class="in">
+ <input type="file" id="photo" accept="image/*" aria-label="Upload a photo">
+ <div class="row"><button class="btn q" id="av" type="button">Use my GitHub avatar</button><button class="btn q" id="smp" type="button">Use sample</button></div>
+ <p class="hint">Square or portrait photos with a plain background work best. The photo stays in your browser.</p></div></details>
+<details open><summary>ASCII tuning</summary><div class="in">
+ <div class="row" style="margin-top:0"><button class="btn" id="auto" type="button">Auto tune</button><button class="btn q" id="rst" type="button">Reset</button></div>
+ <div id="sl"></div>
+ <label for="ramp">Characters</label><select id="ramp"><option value="standard">Standard</option><option value="detailed">Detailed (70 levels)</option><option value="minimal">Minimal</option><option value="blocks">Blocks</option><option value="binary">Binary</option></select>
+ <label for="dith">Dithering</label><select id="dith"><option value="none">None</option><option value="ordered">Ordered</option><option value="diffuse" selected>Error diffusion</option></select>
+ <label for="frame">Framing</label><select id="frame"><option value="fill">Fill and crop</option><option value="fit">Fit whole photo</option></select>
+ <label class="ck"><input type="checkbox" id="auto_lv" checked> Auto levels</label>
+ <label class="ck"><input type="checkbox" id="inv"> Invert</label>
+ <p class="hint">Light cards flip this automatically so dark areas of your photo stay dark on a white card.</p></div></details>
+</aside>
+
+<main class="stage">
+ <div class="tabs" role="group" aria-label="Preview"><button class="tab" data-view="dark" aria-pressed="true">Dark card</button><button class="tab" data-view="light" aria-pressed="false">Light card</button><button class="tab" data-view="readme" aria-pressed="false">README.md</button></div>
+ <div class="canvas" id="out" aria-live="polite"></div>
+ <div class="acts"><button class="btn" id="d1">Download dark_mode.svg</button><button class="btn q" id="d2">Download light_mode.svg</button><button class="btn q" data-copy="md">Copy README</button></div>
+</main>
+</div>
+
+<div class="wrap">
+<h2 id="automations">Automations</h2>
+<p class="sub">Three GitHub Actions for your profile repo. Each runs on a schedule and commits its own changes. The examples use made-up data.</p>
+
+<section class="feat"><div><h3>Stats that update themselves</h3>
+<p>Every night the workflow rewrites uptime, repos, stars, commits and followers inside both SVG files. The dots are recalculated so the columns stay lined up.</p>
+<button class="btn" data-copy="y-stats">Copy workflow</button>
+<details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-stats"></pre></details></div>
+<div class="panel"><span class="l dim">dark_mode.svg, nightly commit</span>
+<span class="l del">- Repos ........................ 24</span><span class="l add">+ Repos ........................ 25</span>
+<span class="l del">- Stars ........................ 112</span><span class="l add">+ Stars ........................ 118</span>
+<span class="l del">- Followers .................... 41</span><span class="l add">+ Followers .................... 43</span></div></section>
+
+<section class="feat"><div><h3>Open-source contributions</h3>
+<p>Lists your latest merged pull requests in other people's repositories and writes them between two markers in your README. Good proof that you work with other teams.</p>
+<button class="btn" data-copy="y-contrib">Copy workflow</button>
+<details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-contrib"></pre></details></div>
+<div class="panel"><ul>
+<li>Fix off-by-one in ring buffer resize <span class="dim">(example-org/ringbuf)</span></li>
+<li>Add timeout option to the client <span class="dim">(sample-labs/httpkit)</span></li>
+<li>Document the retry policy <span class="dim">(acme/queue-worker)</span></li></ul></div></section>
+
+<section class="feat"><div><h3>Active projects</h3>
+<p>Shows your five most recently pushed repositories with language and description. Forks and your profile repo are skipped, so it only shows what you are actually working on.</p>
+<button class="btn" data-copy="y-projects">Copy workflow</button>
+<details class="yaml"><summary>Show YAML</summary><pre class="y" id="y-projects"></pre></details></div>
+<div class="panel"><ul>
+<li><b>frame-tracker</b> <span class="dim">C++</span><br><span class="dim">Object tracking on a Raspberry Pi with an NPU</span></li>
+<li><b>bench-notes</b> <span class="dim">Python</span><br><span class="dim">Lab notebook tooling for hardware tests</span></li>
+<li><b>dotfiles</b> <span class="dim">Shell</span><br><span class="dim">My terminal and editor setup</span></li></ul></div></section>
+
+<h2 id="publish">Publish your card</h2>
+<ol class="steps">
+<li>Create a public repository named exactly like your GitHub username. GitHub shows its README on your profile.</li>
+<li>Download both SVG files above and upload them to that repository, together with the README text from the README.md tab.</li>
+<li>Add any workflow you want under <code>.github/workflows/</code> in the same repository.</li>
+<li>Open Settings, Actions, General, and set Workflow permissions to read and write so the workflows can commit.</li>
+</ol>
+<p class="sub">To host this generator itself on GitHub Pages, see the README in the project repository.</p>
+</div>
+<footer>progit is MIT licensed. Your photo and text never leave your browser.</footer>
+
+<script type="text/plain" id="s-stats">
+const fs=require('fs'),u=process.env.GH_USER;
+const {user}=await github.graphql(`query($u:String!){user(login:$u){followers{totalCount} repositories(ownerAffiliations:OWNER,first:100){totalCount nodes{stargazerCount}}}}`,{u});
+const c=await github.rest.search.commits({q:`author:${u}`,per_page:1});
+const b=new Date(process.env.BIRTH),n=new Date();
+let y=n.getFullYear()-b.getFullYear(),m=n.getMonth()-b.getMonth(),d=n.getDate()-b.getDate();
+if(d<0){m--;d+=30}if(m<0){y--;m+=12}
+const v={age:`${y} years, ${m} months, ${d} days`,repo:user.repositories.totalCount,star:user.repositories.nodes.reduce((a,r)=>a+r.stargazerCount,0),commit:c.data.total_count,follower:user.followers.totalCount};
+for(const f of ['dark_mode.svg','light_mode.svg']){
+  if(!fs.existsSync(f))continue;let s=fs.readFileSync(f,'utf8');
+  for(const [k,x] of Object.entries(v))
+    s=s.replace(new RegExp(`(id="${k}_data_dots">)([^<]*)(</tspan><tspan class="value" id="${k}_data">)([^<]*)`),
+      (_,a,dots,bb,old)=>{const nv=String(x),t=dots.length+old.length;return a+' '+'.'.repeat(Math.max(1,t-nv.length-2))+' '+bb+nv});
+  fs.writeFileSync(f,s);
+}
+</script>
+<script type="text/plain" id="s-contrib">
+const fs=require('fs'),u=process.env.GH_USER;
+const {data}=await github.rest.search.issuesAndPullRequests({q:`author:${u} is:pr is:merged -user:${u}`,sort:'updated',per_page:5});
+const md=data.items.map(i=>`- [${i.title}](${i.html_url}) - \`${i.repository_url.split('/').slice(-2).join('/')}\``).join('\n')||'- nothing yet';
+const r=fs.readFileSync('README.md','utf8').replace(/(<!--CONTRIB:START-->)[\s\S]*(<!--CONTRIB:END-->)/,`$1\n${md}\n$2`);
+fs.writeFileSync('README.md',r);
+</script>
+<script type="text/plain" id="s-projects">
+const fs=require('fs'),u=process.env.GH_USER;
+const {data}=await github.rest.repos.listForUser({username:u,sort:'pushed',per_page:20,type:'owner'});
+const md=data.filter(r=>!r.fork&&r.name!==u).slice(0,5).map(r=>`- **[${r.name}](${r.html_url})**${r.language?` \`${r.language}\``:''} - ${r.description||''}`).join('\n');
+const r=fs.readFileSync('README.md','utf8').replace(/(<!--PROJECTS:START-->)[\s\S]*(<!--PROJECTS:END-->)/,`$1\n${md}\n$2`);
+fs.writeFileSync('README.md',r);
+</script>
+
+
+
+<script src="templates.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=document.documentElement;
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const COL={dark:{bg:'#0d1117',t:'#c9d1d9',a:'#aeb9c5',k:'#ffa657',v:'#a5d6ff',c:'#484f58',b:'#30363d'},light:{bg:'#ffffff',t:'#1f2328',a:'#57606a',k:'#953800',v:'#0a3069',c:'#afb8c1',b:'#d0d7de'}};
+const RAMPS={standard:' .:-=+*#%@',detailed:` .'\`^",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$`,minimal:' .oO@',blocks:' ░▒▓█',binary:' 01'};
+const SET=[['cols','Columns',30,120,2,70],['con','Contrast',.5,3,.05,1.5],['bri','Brightness',-.4,.4,.02,0],['gam','Gamma',.4,2.5,.05,1],['shp','Sharpen',0,2,.1,.4],['edg','Edge boost',0,1,.05,.1],['vig','Background fade',0,1,.05,.5],['flr','Noise cut',0,.4,.02,.06],['bgr','Background removal',0,1,.05,.7]];
+const W=60;let img=null,view=R.dataset.theme,live={repo:12,star:48,commit:640,follower:25},av='';
+
+function sample(){const c=document.createElement('canvas');c.width=480;c.height=640;const x=c.getContext('2d');
+ let g=x.createRadialGradient(240,260,20,240,300,420);g.addColorStop(0,'#55616d');g.addColorStop(1,'#3f4953');x.fillStyle=g;x.fillRect(0,0,480,640);
+ g=x.createLinearGradient(0,470,0,640);g.addColorStop(0,'#46535f');g.addColorStop(1,'#1d252d');x.fillStyle=g;x.beginPath();x.ellipse(240,650,215,190,0,Math.PI,2*Math.PI);x.fill();
+ x.fillStyle='#a98770';x.fillRect(208,380,64,100);
+ g=x.createRadialGradient(212,255,10,240,290,150);g.addColorStop(0,'#f3dcc8');g.addColorStop(.7,'#c9a58c');g.addColorStop(1,'#8c6851');x.fillStyle=g;x.beginPath();x.ellipse(240,295,92,120,0,0,7);x.fill();
+ x.fillStyle='#20170f';x.beginPath();x.ellipse(240,240,102,98,0,Math.PI,2*Math.PI);x.fill();x.beginPath();x.ellipse(160,270,14,50,0,0,7);x.ellipse(320,270,14,50,0,0,7);x.fill();
+ x.fillStyle='#3a2a20';x.beginPath();x.ellipse(205,292,9,4,0,0,7);x.ellipse(275,292,9,4,0,0,7);x.fill();
+ x.strokeStyle='#8c6851';x.lineWidth=5;x.beginPath();x.moveTo(240,300);x.lineTo(232,335);x.lineTo(246,337);x.stroke();
+ x.strokeStyle='#8a5a4c';x.lineWidth=6;x.beginPath();x.moveTo(212,368);x.quadraticCurveTo(240,384,268,368);x.stroke();
+ return c}
+img=sample();
+
+function ascii(theme){
+ const cols=+$('cols').value,rows=48,inv=$('inv').checked!==(theme==='light');
+ const c=document.createElement('canvas');c.width=cols;c.height=rows;const x=c.getContext('2d',{willReadFrequently:true});
+ const sw=img.width,sh=img.height,r=sw/sh,box=.75;let sx=0,sy=0,w=sw,h=sh,dx=0,dy=0,dw=cols,dh=rows;
+ if($('frame').value==='fit'){x.fillStyle=inv?'#fff':'#000';x.fillRect(0,0,cols,rows);if(r>box){dh=rows*box/r;dy=(rows-dh)/2}else{dw=cols*r/box;dx=(cols-dw)/2}}
+ else if(r>box){w=sh*box;sx=(sw-w)/2}else{h=sw/box;sy=(sh-h)/2}
+ x.drawImage(img,sx,sy,w,h,dx,dy,dw,dh);
+ const d=x.getImageData(0,0,cols,rows).data,n=cols*rows,cl=a=>Math.min(1,Math.max(0,a));let v=new Float32Array(n);
+ for(let i=0;i<n;i++)v[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;
+ if($('auto_lv').checked){const s=Float32Array.from(v).sort(),lo=s[Math.floor(n*.02)],hi=s[Math.floor(n*.98)],sp=Math.max(.05,hi-lo);v=v.map(a=>cl((a-lo)/sp))}
+ const g=+$('gam').value,b=+$('bri').value,k=+$('con').value;v=v.map(a=>cl((Math.pow(a,1/g)+b-.5)*k+.5));
+ const at=(a,i,j)=>a[Math.min(rows-1,Math.max(0,j))*cols+Math.min(cols-1,Math.max(0,i))];
+ const sp=+$('shp').value;
+ if(sp>0){const o=new Float32Array(n);for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const bl=(at(v,i-1,j)+at(v,i+1,j)+at(v,i,j-1)+at(v,i,j+1)+4*at(v,i,j))/8;o[j*cols+i]=cl(v[j*cols+i]+sp*(v[j*cols+i]-bl))}v=o}
+ const bd=[];for(let i=0;i<cols;i++)bd.push(v[i],v[(rows-1)*cols+i]);for(let j=0;j<rows;j++)bd.push(v[j*cols],v[j*cols+cols-1]);bd.sort((a,b)=>a-b);
+ const bgv=bd[bd.length>>1],br=+$('bgr').value;
+ let ink=v.map(a=>{const t=inv?1-a:a;return t+(cl(Math.abs(a-bgv)*1.6)-t)*br});const ed=+$('edg').value;
+ if(ed>0){const o=Float32Array.from(ink);for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const gx=-at(v,i-1,j-1)-2*at(v,i-1,j)-at(v,i-1,j+1)+at(v,i+1,j-1)+2*at(v,i+1,j)+at(v,i+1,j+1),gy=-at(v,i-1,j-1)-2*at(v,i,j-1)-at(v,i+1,j-1)+at(v,i-1,j+1)+2*at(v,i,j+1)+at(v,i+1,j+1);
+  o[j*cols+i]=cl(ink[j*cols+i]+ed*Math.min(1,Math.hypot(gx,gy)*.5))}ink=o}
+ const vg=+$('vig').value,fl=+$('flr').value;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const dd=Math.hypot((i/cols-.5)*2,(j/rows-.5)*2),m=1-vg*cl((dd-.55)/.5),p=j*cols+i;ink[p]=ink[p]*m;if(ink[p]<fl)ink[p]=0}
+ const ramp=[...RAMPS[$('ramp').value]],L=ramp.length,dm=$('dith').value,bay=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],e=Float32Array.from(ink),lines=[];
+ for(let j=0;j<rows;j++){let s='';for(let i=0;i<cols;i++){const p=j*cols+i;let t=e[p];
+  if(dm==='ordered')t+=(bay[(j%4)*4+i%4]/16-.5)/(L-1);
+  const q=Math.round(cl(t)*(L-1));
+  if(dm==='diffuse'){const er=t-q/(L-1);if(i<cols-1)e[p+1]+=er*7/16;if(j<rows-1){if(i>0)e[p+cols-1]+=er*3/16;e[p+cols]+=er*5/16;if(i<cols-1)e[p+cols+1]+=er/16}}
+  s+=ramp[q]}lines.push(s)}
+ return lines}
+
+function parse(t){const S=[{t:null,r:[]}];for(const l of t.split('\n')){if(l.startsWith('## '))S.push({t:l.slice(3).trim(),r:[]});else if(!l.trim())S.at(-1).r.push(null);else{const i=l.indexOf('=');if(i>0)S.at(-1).r.push([l.slice(0,i).trim(),l.slice(i+1).trim()])}}return S}
+function age(){const b=new Date($('birth').value),n=new Date();let y=n.getFullYear()-b.getFullYear(),m=n.getMonth()-b.getMonth(),d=n.getDate()-b.getDate();if(d<0){m--;d+=30}if(m<0){y--;m+=12}return`${y} years, ${m} months, ${d} days`}
+function wrap(v,first,rest){const o=[];let l='',cap=first;for(const w of String(v).split(' ')){const t=l?l+' '+w:w;if(t.length>cap&&l){o.push(l);l=w;cap=rest}else l=t}o.push(l);return o}
+function row(y,k,v,id){const ks=k.split('.').map(p=>`<tspan class="key">${esc(p)}</tspan>`).join('.');
+ const ls=wrap(v,W-k.length-5,W-6),f=ls[0],n=Math.max(3,W-k.length-f.length-2);
+ let s=`<tspan x="390" y="${y}" class="cc">. </tspan>${ks}:<tspan class="cc"${id?` id="${id}_dots"`:''}> ${'.'.repeat(Math.max(1,n-2))} </tspan><tspan class="value"${id?` id="${id}"`:''}>${esc(f)}</tspan>\n`;
+ ls.slice(1).forEach((l,i)=>{s+=`<tspan x="390" y="${y+20*(i+1)}" class="cc">.   </tspan><tspan class="value">${esc(l)}</tspan>\n`});
+ return[s,ls.length]}
+function svg(theme){const c=COL[theme],S=parse($('rows').value);
+ if($('stats').checked)S.push({t:'GitHub Stats',r:[['Uptime',age(),'age_data'],['Repos',live.repo,'repo_data'],['Stars',live.star,'star_data'],['Commits',live.commit,'commit_data'],['Followers',live.follower,'follower_data']]});
+ let y=30,o=`<tspan x="390" y="30" class="key">${esc($('host').value)}</tspan>\n`;y+=20;o+=`<tspan x="390" y="${y}" class="cc">${'-'.repeat(W)}</tspan>\n`;
+ S.forEach(s=>{if(s.t!==null){y+=40;o+=`<tspan x="390" y="${y}" class="key">${esc(s.t)}</tspan> ${'-'.repeat(Math.max(3,W-s.t.length-1))}\n`}
+  s.r.forEach(r=>{y+=20;if(r){const[t,n]=row(y,r[0],r[1],r[2]);o+=t;y+=20*(n-1)}})});
+ const H=Math.max(560,y+40),A=ascii(theme).map((l,i)=>`<tspan x="15" y="${40+i*10}" textLength="360" lengthAdjust="spacingAndGlyphs">${esc(l)}</tspan>`).join('\n');
+ return`<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="985" height="${H}" viewBox="0 0 985 ${H}" font-family="ui-monospace,SFMono-Regular,Consolas,Menlo,monospace" font-size="15">
+<style>.key{fill:${c.k}}.value{fill:${c.v}}.cc{fill:${c.c}}text,tspan{white-space:pre}</style>
+<rect x=".5" y=".5" width="984" height="${H-1}" rx="12" fill="${c.bg}" stroke="${c.b}"/>
+<text x="15" y="40" fill="${c.a}" font-size="10">\n${A}\n</text>
+<text x="390" y="30" fill="${c.t}">\n${o}</text>
+</svg>`}
+function readme(){const u=$('user').value;return`<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dark_mode.svg">
+  <img alt="${u} profile card" src="light_mode.svg">
+</picture>
+</div>
+
+### Active projects
+<!--PROJECTS:START-->
+<!--PROJECTS:END-->
+
+### Open-source contributions
+<!--CONTRIB:START-->
+<!--CONTRIB:END-->
+`}
+const FN={stats:'update-stats.yml',contrib:'contributions-log.yml',projects:'active-projects.yml'},CRON={stats:'17 3 * * *',contrib:'0 4 * * *',projects:'30 4 * * *'};
+function wf(k){const u=$('user').value,s=$('s-'+k).textContent.trim().replace(/^/gm,'            ');
+return`name: ${FN[k].replace('.yml','')}
+on:
+  schedule: [{cron: '${CRON[k]}'}]
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        env: {GH_USER: ${u}, BIRTH: '${$('birth').value}'}
+        with:
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          script: |
+${s}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "chore: ${k} update" && git push)
+`}
+
+
+function draw(){
+ if(view==='readme')$('out').innerHTML='<pre id="md"></pre>',$('md').textContent=readme();
+ else $('out').innerHTML=svg(view).replace(/^<\?xml.*\n/,'');
+ ['stats','contrib','projects'].forEach(k=>$('y-'+k).textContent=wf(k))}
+
+TEMPLATES.reduce((g,t)=>{let og=g[t.group];if(!og){og=g[t.group]=document.createElement('optgroup');og.label=t.group;$('tpl').append(og)}og.append(new Option(t.label,t.id));return g},{});
+$('tpl').onchange=()=>{$('rows').value=TEMPLATES.find(t=>t.id===$('tpl').value).text;draw()};
+$('tpl').value='Full-stack';$('rows').value=TEMPLATES.find(t=>t.id==='Full-stack').text;
+$('sl').innerHTML=SET.map(([id,l,a,b,s,v])=>`<label for="${id}">${l} <output id="o_${id}">${v}</output></label><input type="range" id="${id}" min="${a}" max="${b}" step="${s}" value="${v}">`).join('');
+SET.forEach(([id])=>$(id).oninput=()=>{$('o_'+id).textContent=$(id).value;draw()});
+['host','rows','birth','user','inv','stats','auto_lv','ramp','dith','frame'].forEach(id=>$(id).oninput=draw);
+function setv(id,v){$(id).value=v;if($('o_'+id))$('o_'+id).textContent=v}
+$('rst').onclick=()=>{SET.forEach(([id,,,,,v])=>setv(id,v));setv('ramp','standard');setv('dith','diffuse');setv('frame','fill');$('auto_lv').checked=true;$('inv').checked=false;draw()};
+$('auto').onclick=()=>{const c=document.createElement('canvas');c.width=60;c.height=48;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,60,48);const d=x.getImageData(0,0,60,48).data;let m=0;for(let i=0;i<d.length;i+=4)m+=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255;m=Math.min(.9,Math.max(.1,m/2880));
+ setv('gam',Math.min(1.8,Math.max(.6,Math.log(.5)/Math.log(m))).toFixed(2));setv('con','1.3');setv('shp','0.6');setv('edg','0.15');setv('cols','80');setv('dith','diffuse');$('auto_lv').checked=true;draw()};
+function useImg(src){const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{img=i;draw()};i.onerror=()=>alert('That image could not be loaded.');i.src=src}
+$('photo').onchange=e=>{const f=e.target.files[0];if(f)useImg(URL.createObjectURL(f))};
+$('smp').onclick=()=>{img=sample();draw()};
+const j=p=>fetch('https://api.github.com/'+p).then(r=>r.ok?r.json():null).catch(()=>null);
+async function load(){const u=$('user').value.trim();
+ const [p,r,c]=await Promise.all([j('users/'+u),j(`users/${u}/repos?per_page=100`),j(`search/commits?q=author:${u}&per_page=1`)]);
+ if(!p){alert('Could not read that account. Check the handle, or you may be rate limited.');return false}
+ live.repo=p.public_repos;live.follower=p.followers;av=p.avatar_url;if(r)live.star=r.reduce((a,x)=>a+x.stargazers_count,0);if(c)live.commit=c.total_count;draw();return true}
+$('gh').onclick=load;$('av').onclick=async()=>{if(!av&&!(await load()))return;useImg(av)};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t===b));draw()});
+const dl=t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg(t)],{type:'image/svg+xml'}));a.download=t+'_mode.svg';a.click()};
+$('d1').onclick=()=>dl('dark');$('d2').onclick=()=>dl('light');
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy==='md'?readme():$(b.dataset.copy).textContent;navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)});
+const tg=()=>{$('tg').textContent=R.dataset.theme==='dark'?'Light mode':'Dark mode'};
+$('tg').onclick=()=>{R.dataset.theme=R.dataset.theme==='dark'?'light':'dark';try{localStorage.pf=R.dataset.theme}catch(e){}if(view!=='readme'){view=R.dataset.theme;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.view===view))}tg();draw()};
+document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.view===view));
+tg();draw();
+</script></body></html>
